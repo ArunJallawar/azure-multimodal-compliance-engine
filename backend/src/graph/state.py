@@ -2,7 +2,7 @@ import operator
 from typing import Annotated, List, Dict, Optional, Any, TypedDict
 
 # 1. Define the Schema for a Single Compliance Result
-# This ensures structural consistency for every issue detected by the AI.
+
 class ComplianceIssue(TypedDict):
     category: str           # e.g., "FTC_DISCLOSURE"
     description: str        # Specific detail of the violation
@@ -19,7 +19,6 @@ class VideoAuditState(TypedDict):
     video_id: str
 
     # --- Ingestion & Extraction Data ---
-    # Optional because they are populated asynchronously by the Indexer Node.
     local_file_path: Optional[str]  
     video_metadata: Dict[str, Any]  # e.g., {"duration": 15, "resolution": "1080p"}
     transcript: Optional[str]       # Full extracted speech-to-text

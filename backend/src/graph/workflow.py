@@ -32,8 +32,6 @@ def create_graph():
     workflow = StateGraph(VideoAuditState)
 
     # 2. Add Nodes (The Workers)
-    # The first argument is the unique name of the node in the graph.
-    # The second argument is the function to execute.
     workflow.add_node("indexer", index_video_node)
     workflow.add_node("auditor", audit_content_node)
 

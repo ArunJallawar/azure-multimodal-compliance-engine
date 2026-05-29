@@ -1,46 +1,35 @@
-import uuid        # Generate unique session IDs
-import logging     # Application logging
+import uuid       
+import logging     
 from fastapi import FastAPI, HTTPException  
-# ↑ FastAPI = modern web framework (like Flask but faster)
-# ↑ HTTPException = handles errors with proper HTTP status codes
+
 
 from pydantic import BaseModel  
-# ↑ Pydantic = data validation library (ensures API requests have correct format)
 
 from typing import List, Optional  
-# ↑ Type hints for better code clarity and auto-completion
+
 
 
 # ========== STEP 1: LOAD ENVIRONMENT VARIABLES ==========
-# CRITICAL: Must happen BEFORE importing modules that need env vars
 from dotenv import load_dotenv
 load_dotenv(override=True)  
-# Reads .env file and sets environment variables
-# override=True = .env values replace system environment variables
-# Example .env contents:
-#   AZURE_SEARCH_KEY=abc123
-#   APPLICATIONINSIGHTS_CONNECTION_STRING=InstrumentationKey=...
 
 
 # ========== STEP 2: INITIALIZE TELEMETRY ==========
 from backend.src.api.telemetry import setup_telemetry
 setup_telemetry()  
-# ☝️ "Activates the sensors" - starts tracking all API activity
-# Must happen AFTER load_dotenv() but BEFORE creating FastAPI app
 
 
 # ========== STEP 3: IMPORT WORKFLOW GRAPH ==========
 from backend.src.graph.workflow import app as compliance_graph
-# Imports your LangGraph workflow (Indexer → Auditor)
-# Renamed to 'compliance_graph' to avoid confusion with FastAPI's 'app'
+
 
 
 # ========== STEP 4: CONFIGURE LOGGING ==========
 logging.basicConfig(level=logging.INFO)  
-# Sets default log level (INFO = important events, not debug spam)
+
 
 logger = logging.getLogger("api-server")  
-# Creates named logger for this module
+
 
 
 # ========== STEP 5: CREATE FASTAPI APPLICATION ==========
@@ -50,9 +39,7 @@ app = FastAPI(
     description="API for auditing video content against brand compliance rules.",
     version="1.0.0"
 )
-# FastAPI automatically creates:
-# - Interactive docs at http://localhost:8000/docs
-# - OpenAPI schema at http://localhost:8000/openapi.json
+
 
 
 # ========== STEP 6: DEFINE DATA MODELS (PYDANTIC) ==========
@@ -156,7 +143,7 @@ async def audit_video(request: AuditRequest):
     
     video_id_short = f"vid_{session_id[:8]}"  
     # Takes first 8 characters: "vid_ce6c43bb"
-    # Easier to reference in logs/UI than full UUID
+   
     
     # ========== LOG INCOMING REQUEST ==========
     logger.info(f"Received Audit Request: {request.video_url} (Session: {session_id})")
@@ -172,15 +159,8 @@ async def audit_video(request: AuditRequest):
 
     try:
         # ========== INVOKE LANGGRAPH WORKFLOW ==========
-        # This is the SAME logic from main.py - just wrapped in an API
         final_state = compliance_graph.invoke(initial_inputs)
-        # ↑ Blocking call - waits for entire workflow to complete
-        # ↑ Flow: START → Indexer → Auditor → END
-        # ↑ Returns: Final state dictionary with all results
-        
-        # NOTE: In production, you'd use:
-        # await compliance_graph.ainvoke(initial_inputs)
-        # ↑ Async version - doesn't block the server while processing
+     
         
         # ========== MAP GRAPH OUTPUT TO API RESPONSE ==========
         return AuditResponse(
@@ -196,7 +176,7 @@ async def audit_video(request: AuditRequest):
             compliance_results=final_state.get("compliance_results", [])
             # Returns empty list [] if no violations
         )
-        # FastAPI automatically converts this Pydantic object to JSON
+       
 
     except Exception as e:
         # ========== ERROR HANDLING ==========
@@ -208,10 +188,7 @@ async def audit_video(request: AuditRequest):
             detail=f"Workflow Execution Failed: {str(e)}"
             # Returns this error message to the client
         )
-        # Example error response:
-        # {
-        #     "detail": "Workflow Execution Failed: YouTube download error"
-        # }
+       
 
 
 # ========== STEP 8: HEALTH CHECK ENDPOINT ==========
